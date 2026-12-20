@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatatKilat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: 0.5rem; }
+    input { flex: 1; padding: 0.6rem; }
+    button { padding: 0.6rem 1rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>CatatKilat</h1>
+  <form id="form">
+    <input id="cmd" placeholder="Contoh: kopi susu 18rb" required />
+    <button type="submit">Catat</button>
+  </form>
+  <ul id="list"></ul>
+  <script>
+    const KEY = "catatkilat_v1";
+    const list = document.getElementById("list");
+    const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+    const rules = [
+      ["Makanan & Minuman", /kopi|nasi|makan|bakso|soto|ayam|minum|jajan/i],
+      ["Transportasi", /bensin|pertalite|gojek|grab|parkir|tol|kereta/i],
+      ["Tagihan", /listrik|pln|air|pdam|wifi|kuota|pulsa/i],
+    ];
+    function parseCmd(text) {
+      const m = text.match(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/i);
+      let nominal = 0;
+      if (m) {
+        nominal = parseFloat(m[1].replace(",", "."));
+        const unit = (m[2] || "").toLowerCase();
+        if (unit === "rb" || unit === "ribu" || unit === "k") nominal *= 1000;
+        if (unit === "jt" || unit === "juta") nominal *= 1000000;
+      }
+      const cat = (rules.find(([, re]) => re.test(text)) || ["Lainnya"])[0];
+      return { id: Date.now(), text, nominal, cat };
+    }
+    function render() {
+      list.innerHTML = data.map(d => `<li><strong>[${d.cat}]</strong> ${d.text} — Rp${d.nominal.toLocaleString("id-ID")}</li>`).join("");
+      localStorage.setItem(KEY, JSON.stringify(data));
+    }
+    document.getElementById("form").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("cmd");
+      data.unshift(parseCmd(input.value.trim()));
+      input.value = "";
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
